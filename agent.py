@@ -3,7 +3,7 @@ from langchain_core.messages import SystemMessage, ToolMessage
 from agentState import AgentState
 
 class Agent:
-    def __init__(self, model, tools, system=""):
+    def __init__(self, model, tools, checkpointer=None, system=""):
         self.system = system
         graph = StateGraph(AgentState)
         graph.add_node("llm", self.call_openai)
@@ -15,7 +15,10 @@ class Agent:
         )
         graph.add_edge("action", "llm")
         graph.set_entry_point("llm")
-        self.graph = graph.compile()
+        compile_kwargs = {}
+        if checkpointer is not None:
+            compile_kwargs["checkpointer"] = checkpointer
+        self.graph = graph.compile(**compile_kwargs)
         self.tools = {t.name: t for t in tools}
         self.model = model.bind_tools(tools)
     

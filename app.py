@@ -9,21 +9,39 @@ from httpx import ConnectError
 from agent import Agent
 from model import model
 from prompt import prompt
+from memory import memory
 
 tool = TavilySearch(max_results=4)
 print(type (tool))
 print(tool.name)
 
-abot = Agent(model, [tool], system=prompt)
+abot = Agent(model, [tool], checkpointer=memory, system=prompt)
 
-query = "Who won the super bowl in 2024? In what state is the winning team headquarters located? \
-What is the GDP of that state? Answer each question." 
+query = "What is the weather in sf?" 
 
 messages = [HumanMessage(content=query)]
+
+config = {"configurable": {"thread_id": "1"}}
+
 try:
-    result = abot.graph.invoke({'messages': messages})
+    for event in abot.graph.stream({"messages": messages}, config):
+        for v in event.values():
+            print(v['messages'])
+    result = abot.graph.invoke({'messages': messages}, config)
 except (APIConnectionError, ConnectError) as err:
     print(f"OpenAI or Tavily connection error: {err}")
 else:
     print("Final Result:")
     print(result['messages'][-1].content)
+
+# messages = [HumanMessage(content="What about phoenix?")]
+# config = {"configurable": {"thread_id": "1"}}
+# for event in abot.graph.stream({"messages": messages}, config):
+#     for v in event.values():
+#         print(v['messages'])
+        
+# messages = [HumanMessage(content="Which one is warmer?")]
+# config = {"configurable": {"thread_id": "1"}}
+# for event in abot.graph.stream({"messages": messages}, config):
+#     for v in event.values():
+#         print(v['messages'])
